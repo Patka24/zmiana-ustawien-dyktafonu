@@ -124,7 +124,7 @@ details.kopia .rzad { display: flex; gap: 8px; flex-wrap: wrap; }
 <div class="wrap">
   <header>
     <h1>GRZEŚ INSTAL ECOM</h1>
-    <p class="status" id="status">Wpisy zapisują się w tym telefonie.</p>
+    <p class="status" id="status">Wpisy zapisują się w tym telefonie. · Wersja 3.12 (kolory)</p>
   </header>
 
   <nav id="zakladki">
@@ -506,7 +506,7 @@ render("serwis");
 </script>
 <script>
 /* Samoczynna aktualizacja: przy otwarciu i powrocie do aplikacji sprawdza, czy na serwerze jest nowsza wersja */
-const WERSJA = "2026-12-03b";
+const WERSJA = "2026-12-03c";
 async function sprawdzWersje() {
   try {
     const r = await fetch(location.pathname + "?v=" + Date.now(), { cache: "reload" });
