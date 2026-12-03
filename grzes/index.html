@@ -504,5 +504,23 @@ render = function (typ) {
 };
 render("serwis");
 </script>
+<script>
+/* Samoczynna aktualizacja: przy otwarciu i powrocie do aplikacji sprawdza, czy na serwerze jest nowsza wersja */
+const WERSJA = "2026-12-03b";
+async function sprawdzWersje() {
+  try {
+    const r = await fetch(location.pathname + "?v=" + Date.now(), { cache: "reload" });
+    if (!r.ok) return;
+    const m = (await r.text()).match(/const WERSJA = "([^"]+)"/);
+    if (!m || m[1] === WERSJA) return;
+    if (sessionStorage.getItem("grzes-proba-wersji") === m[1]) return;
+    sessionStorage.setItem("grzes-proba-wersji", m[1]);
+    await fetch(location.pathname, { cache: "reload" }).catch(() => {});
+    location.reload();
+  } catch (e) {}
+}
+sprawdzWersje();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sprawdzWersje(); });
+</script>
 </body>
 </html>
