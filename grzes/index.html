@@ -103,6 +103,10 @@ li.poz.zrobione .tytul { text-decoration: line-through; }
 .chip.typ { color: var(--accent); border-color: var(--accent); }
 .kwota { font-family: var(--f-num); font-size: 1.1rem; white-space: nowrap; text-align: right; }
 .prawa { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.edytuj { background: none; border: 1px solid var(--line); color: var(--accent); font-weight: 600; font-size: .9rem; padding: 4px 12px; }
+.edytuj:hover { border-color: var(--accent); }
+li.poz.edytowany { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn-anuluj { background: none; border: 1px solid var(--line); color: var(--muted); font-weight: 600; padding: 10px 18px; }
 .usun { background: none; border: 1px solid transparent; color: var(--muted); font-size: .85rem; padding: 3px 8px; }
 .usun:hover { border-color: var(--line); }
 .usun.potwierdz { color: var(--danger); border-color: var(--danger); }
@@ -124,7 +128,7 @@ details.kopia .rzad { display: flex; gap: 8px; flex-wrap: wrap; }
 <div class="wrap">
   <header>
     <h1>GRZEŚ INSTAL ECOM</h1>
-    <p class="status" id="status">Wpisy zapisują się w tym telefonie. · Wersja 3.12 (kolory)</p>
+    <p class="status" id="status">Wpisy zapisują się w tym telefonie. · Wersja 3.12 (kolory, edycja)</p>
   </header>
 
   <nav id="zakladki">
@@ -209,6 +213,7 @@ const PUSTO = {
 };
 const KLUCZ = "grzes-instal-ecom-v1";
 let doUsuniecia = null;
+const edytowane = { notatki: null, rozliczenia: null, serwis: null };
 
 function wczytajStan() {
   try {
@@ -311,7 +316,7 @@ function render(typ) {
     ul.append(li);
   }
   for (const p of widoczne) {
-    const li = el("li", "poz" + (p.zrobione ? " zrobione" : ""));
+    const li = el("li", "poz" + (p.zrobione ? " zrobione" : "") + (edytowane[typ] === p.id ? " edytowany" : ""));
     const cb = el("input", "check");
     cb.type = "checkbox"; cb.checked = !!p.zrobione; cb.id = "cb-" + p.id;
     cb.setAttribute("aria-label", "Odhacz jako wykonane");
@@ -330,7 +335,10 @@ function render(typ) {
       }
       else { doUsuniecia = p.id; render(typ); setTimeout(() => { if (doUsuniecia === p.id) { doUsuniecia = null; render(typ); } }, 4000); }
     });
-    prawa.append(del);
+    const ed = el("button", "edytuj", "Edytuj");
+    ed.type = "button";
+    ed.addEventListener("click", () => zacznijEdycje(typ, p));
+    prawa.append(ed, del);
     li.append(cb, opisPozycji(typ, p), prawa);
     ul.append(li);
   }
@@ -348,6 +356,41 @@ ZAKLADKI.forEach(t => {
   render(t);
 });
 
+/* ---------- edycja ---------- */
+function zacznijEdycje(typ, p) {
+  const f = document.querySelector('form[data-form="' + typ + '"]');
+  f.reset();
+  for (const pole of f.elements) {
+    if (!pole.name || !(pole.name in p)) continue;
+    let w = p[pole.name];
+    if (pole.name === "kwota") w = String(w).replace(".", ",");
+    pole.value = w == null ? "" : w;
+  }
+  edytowane[typ] = p.id;
+  const btn = f.querySelector("button[type=submit]");
+  if (!btn.dataset.napis) btn.dataset.napis = btn.textContent;
+  btn.textContent = "Zapisz zmiany";
+  let an = f.querySelector(".btn-anuluj");
+  if (!an) {
+    an = el("button", "btn-anuluj", "Anuluj edycję");
+    an.type = "button";
+    an.addEventListener("click", () => { zakonczEdycje(typ); render(typ); });
+    btn.before(an);
+  }
+  an.hidden = false;
+  render(typ);
+  f.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function zakonczEdycje(typ) {
+  const f = document.querySelector('form[data-form="' + typ + '"]');
+  edytowane[typ] = null;
+  f.reset();
+  const btn = f.querySelector("button[type=submit]");
+  if (btn.dataset.napis) btn.textContent = btn.dataset.napis;
+  const an = f.querySelector(".btn-anuluj");
+  if (an) an.hidden = true;
+}
+
 /* ---------- zapis ---------- */
 function zapisz(typ, id, zmiana) {
   const p = stan[typ].find(x => x.id === id);
@@ -356,6 +399,7 @@ function zapisz(typ, id, zmiana) {
   render(typ);
 }
 function usun(typ, id) {
+  if (edytowane[typ] === id) zakonczEdycje(typ);
   if (stan[typ].some(x => x.id === id && x.audio)) audioDb("readwrite", s => s.delete(id)).catch(() => {});
   stan[typ] = stan[typ].filter(x => x.id !== id);
   zapiszStan();
@@ -374,6 +418,18 @@ document.querySelectorAll("form[data-form]").forEach(f => {
       dane.kwota = Math.round(k * 100) / 100;
     }
     if (typ === "notatki" && !dane.tekst) return pokazKomunikat("Wpisz treść notatki albo nagraj ją mikrofonem.");
+    if (edytowane[typ]) {
+      const stary = stan[typ].find(x => x.id === edytowane[typ]);
+      if (stary) {
+        Object.assign(stary, dane);
+        zapiszStan();
+        zakonczEdycje(typ);
+        render(typ);
+        pokazKomunikat("Zmiany zapisane.");
+        return;
+      }
+      zakonczEdycje(typ);
+    }
     dane.zrobione = false;
     dane.utworzono = Date.now();
     dane.id = noweId();
@@ -506,7 +562,7 @@ render("serwis");
 </script>
 <script>
 /* Samoczynna aktualizacja: przy otwarciu i powrocie do aplikacji sprawdza, czy na serwerze jest nowsza wersja */
-const WERSJA = "2026-12-03c";
+const WERSJA = "2026-12-03d";
 async function sprawdzWersje() {
   try {
     const r = await fetch(location.pathname + "?v=" + Date.now(), { cache: "reload" });
