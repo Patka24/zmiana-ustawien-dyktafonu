@@ -3,10 +3,31 @@
 <head>
 <meta charset="utf-8">
 <script>
-/* Ta ikona otwiera teraz wspólną aplikację (wpisy widoczne na wszystkich telefonach).
-   Stare wpisy z tego telefonu zostają nietknięte; podgląd: dopisz ?lokalna do adresu. */
-if (!/[?&]lokalna\b/.test(location.search)) location.replace("https://claude.ai/artifact/3P7hsB53JFQniC6FAp5So9");
+/* Ikona na ekranie działa jako osobna aplikacja, w której logowanie do claude.ai nie działa.
+   Dlatego pokazujemy przycisk, który otwiera wspólną aplikację w Safari (tam jest logowanie).
+   Stare wpisy z tego telefonu: dopisz ?lokalna do adresu. */
+if (!/[?&]lokalna\b/.test(location.search)) {
+  document.addEventListener("DOMContentLoaded", () => {
+    const cel = "https://claude.ai/artifact/3P7hsB53JFQniC6FAp5So9";
+    const o = document.createElement("div");
+    o.id = "start";
+    o.innerHTML = '<div class="s-okno"><h1>GRZEŚ INSTAL ECOM</h1>' +
+      '<a class="s-btn" target="_blank" rel="noopener" href="' + cel + '">Otwórz aplikację</a>' +
+      '<p>Wspólne wpisy otwierają się w Safari, gdzie jesteś zalogowana do claude.ai. Te same wpisy widać na wszystkich telefonach.</p>' +
+      '<a class="s-maly" href="?lokalna">Stare wpisy zapisane w tym telefonie</a></div>';
+    document.body.append(o);
+    document.body.style.overflow = "hidden";
+  });
+}
 </script>
+<style>
+#start { position: fixed; inset: 0; z-index: 100; background: var(--bg, #eef1f2); display: flex; align-items: center; justify-content: center; padding: 24px; }
+#start .s-okno { max-width: 420px; width: 100%; display: flex; flex-direction: column; gap: 18px; text-align: center; }
+#start h1 { margin: 0; }
+#start .s-btn { display: block; background: var(--accent, #0f6b6f); color: var(--accent-fg, #fff); text-decoration: none; font-weight: 700; font-size: 1.25rem; padding: 18px; border-radius: 12px; }
+#start p { margin: 0; color: var(--muted, #5d6b70); }
+#start .s-maly { color: var(--muted, #5d6b70); font-size: .9rem; }
+</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GRZEŚ INSTAL ECOM</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -609,7 +630,7 @@ render("serwis");
 </script>
 <script>
 /* Samoczynna aktualizacja: przy otwarciu i powrocie do aplikacji sprawdza, czy na serwerze jest nowsza wersja */
-const WERSJA = "2026-12-03j";
+const WERSJA = "2026-12-03k";
 async function sprawdzWersje() {
   try {
     const r = await fetch(location.pathname + "?v=" + Date.now(), { cache: "reload" });
