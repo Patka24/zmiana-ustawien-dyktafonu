@@ -465,5 +465,39 @@ document.getElementById("wczytaj").addEventListener("click", () => {
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 setInterval(() => ZAKLADKI.forEach(render), 60000);
 </script>
+<style>
+/* Kolory rodzajów wizyt w zakładce Serwis */
+:root { --k-przeglad: #0f6b6f; --k-naprawa: #c2410c; --k-uruch: #1d5fbf; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --k-przeglad: #4fb3b6; --k-naprawa: #f4895a; --k-uruch: #7fb0ff; } }
+:root[data-theme="dark"] { --k-przeglad: #4fb3b6; --k-naprawa: #f4895a; --k-uruch: #7fb0ff; }
+.chip.typ { font-weight: 600; }
+.chip.typ-przeglad { color: var(--k-przeglad); border-color: var(--k-przeglad); }
+.chip.typ-naprawa { color: var(--k-naprawa); border-color: var(--k-naprawa); }
+.chip.typ-uruchomienie { color: var(--k-uruch); border-color: var(--k-uruch); }
+li.poz.rodzaj-przeglad { border-left: 5px solid var(--k-przeglad); }
+li.poz.rodzaj-naprawa { border-left: 5px solid var(--k-naprawa); }
+li.poz.rodzaj-uruchomienie { border-left: 5px solid var(--k-uruch); }
+</style>
+<script>
+function rodzajKlasa(t) {
+  const r = (t || "Przegląd").toLowerCase();
+  if (r.startsWith("napraw")) return "naprawa";
+  if (r.startsWith("uruchom")) return "uruchomienie";
+  return "przeglad";
+}
+const renderBazowy = render;
+render = function (typ) {
+  renderBazowy(typ);
+  if (typ !== "serwis") return;
+  document.querySelectorAll("#lista-serwis li.poz").forEach(li => {
+    const c = li.querySelector(".chip.typ");
+    if (!c) return;
+    const k = rodzajKlasa(c.textContent);
+    c.classList.add("typ-" + k);
+    li.classList.add("rodzaj-" + k);
+  });
+};
+render("serwis");
+</script>
 </body>
 </html>
