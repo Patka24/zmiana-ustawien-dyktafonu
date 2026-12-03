@@ -102,6 +102,9 @@ li.poz.zrobione .tytul { text-decoration: line-through; }
 .chip.po-terminie { background: var(--warn-bg); color: var(--warn); border-color: transparent; font-weight: 600; }
 .chip.typ { color: var(--accent); border-color: var(--accent); }
 .kwota { font-family: var(--f-num); font-size: 1.1rem; white-space: nowrap; text-align: right; }
+.kwota.minus { color: var(--danger); }
+.chip.oddac { color: var(--danger); border-color: var(--danger); font-weight: 600; }
+.podsum b.minus { color: var(--danger); }
 .prawa { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .edytuj { background: none; border: 1px solid var(--line); color: var(--accent); font-weight: 600; font-size: .9rem; padding: 4px 12px; }
 .edytuj:hover { border-color: var(--accent); }
@@ -128,7 +131,7 @@ details.kopia .rzad { display: flex; gap: 8px; flex-wrap: wrap; }
 <div class="wrap">
   <header>
     <h1>GRZEŚ INSTAL ECOM</h1>
-    <p class="status" id="status">Wpisy zapisują się w tym telefonie. · Wersja 3.12 (kolory, edycja)</p>
+    <p class="status" id="status">Wpisy zapisują się w tym telefonie. · Wersja 3.12 (kolory, edycja, minus)</p>
   </header>
 
   <nav id="zakladki">
@@ -161,8 +164,8 @@ details.kopia .rzad { display: flex; gap: 8px; flex-wrap: wrap; }
     <div style="display:flex;flex-direction:column;gap:16px">
       <div class="podsum"><b id="suma-do-zaplaty">0,00 zł</b><span id="suma-opis">do odebrania</span></div>
       <form class="dodaj" data-form="rozliczenia">
-        <label>Kto ma zapłacić<input id="r-kto" name="kto" required placeholder="np. Jan Kowalski"></label>
-        <label>Kwota (zł)<input id="r-kwota" name="kwota" required inputmode="decimal" placeholder="np. 450"></label>
+        <label>Kto ma zapłacić / komu oddać<input id="r-kto" name="kto" required placeholder="np. Jan Kowalski"></label>
+        <label>Kwota (zł, minus = ja oddaję)<input id="r-kwota" name="kwota" required inputmode="text" autocomplete="off" placeholder="np. 450 albo -200"></label>
         <label>Termin zapłaty<input id="r-termin" name="termin" type="date"></label>
         <label class="szer">Za co<input id="r-zaco" name="zaco" placeholder="np. przegląd kotła, faktura 12/11"></label>
         <div class="akcje-form"><button class="btn" type="submit">Dodaj rozliczenie</button></div>
@@ -284,7 +287,8 @@ function opisPozycji(typ, p) {
     t.append(el("div", "tytul", p.kto));
     if (p.zaco) t.append(el("div", "opis", p.zaco));
     if (p.termin) meta.append(chip("termin " + fmtData(p.termin), !p.zrobione && poTerminie(p.termin) ? "po-terminie" : ""));
-    if (p.zrobione) meta.append(chip("zapłacone"));
+    if (Number(p.kwota) < 0) meta.append(chip("do oddania", "oddac"));
+    if (p.zrobione) meta.append(chip(Number(p.kwota) < 0 ? "oddane" : "zapłacone"));
   } else {
     t.append(el("div", "tytul", p.klient));
     if (p.adres) t.append(el("div", "opis", p.adres));
@@ -322,7 +326,7 @@ function render(typ) {
     cb.setAttribute("aria-label", "Odhacz jako wykonane");
     cb.addEventListener("change", () => zapisz(typ, p.id, { zrobione: cb.checked }));
     const prawa = el("div", "prawa");
-    if (typ === "rozliczenia") prawa.append(el("div", "kwota", zl.format(p.kwota || 0)));
+    if (typ === "rozliczenia") prawa.append(el("div", "kwota" + (Number(p.kwota) < 0 ? " minus" : ""), zl.format(p.kwota || 0)));
     const del = el("button", "usun", doUsuniecia === p.id ? "Na pewno usunąć?" : "Usuń");
     del.type = "button";
     if (doUsuniecia === p.id) del.classList.add("potwierdz");
@@ -345,8 +349,15 @@ function render(typ) {
   if (typ === "rozliczenia") {
     const suma = otwarte.reduce((s, p) => s + (Number(p.kwota) || 0), 0);
     const zalegle = otwarte.filter(p => poTerminie(p.termin)).length;
-    document.getElementById("suma-do-zaplaty").textContent = zl.format(suma);
-    document.getElementById("suma-opis").textContent = "do odebrania od " + otwarte.length + " " + (otwarte.length === 1 ? "osoby" : "osób") + (zalegle ? ", w tym " + zalegle + " po terminie" : "");
+    const plus = otwarte.filter(p => Number(p.kwota) > 0);
+    const minus = otwarte.filter(p => Number(p.kwota) < 0);
+    const sumaMinus = minus.reduce((s, p) => s + Number(p.kwota), 0);
+    const b = document.getElementById("suma-do-zaplaty");
+    b.textContent = zl.format(suma);
+    b.classList.toggle("minus", suma < 0);
+    let opis = (suma < 0 ? "razem do oddania" : "razem do odebrania") + " · od " + plus.length + " " + (plus.length === 1 ? "osoby" : "osób") + (zalegle ? ", w tym " + zalegle + " po terminie" : "");
+    if (minus.length) opis += " · do oddania " + zl.format(-sumaMinus) + " (" + minus.length + " " + (minus.length === 1 ? "osoba" : ([2,3,4].includes(minus.length % 10) && ![12,13,14].includes(minus.length % 100) ? "osoby" : "osób")) + ")";
+    document.getElementById("suma-opis").textContent = opis;
   }
 }
 
@@ -413,8 +424,8 @@ document.querySelectorAll("form[data-form]").forEach(f => {
     const dane = Object.fromEntries(new FormData(f).entries());
     for (const k in dane) dane[k] = String(dane[k]).trim();
     if (typ === "rozliczenia") {
-      const k = Number(dane.kwota.replace(/\s/g, "").replace(",", "."));
-      if (!isFinite(k) || k <= 0) return pokazKomunikat("Wpisz kwotę jako liczbę, np. 450 albo 450,50.");
+      const k = Number(dane.kwota.replace(/\s/g, "").replace(/[\u2212\u2013\u2014]/g, "-").replace(",", "."));
+      if (!dane.kwota || !isFinite(k) || k === 0) return pokazKomunikat("Wpisz kwotę jako liczbę, np. 450 albo 450,50. Kwotę do oddania wpisz z minusem, np. -200.");
       dane.kwota = Math.round(k * 100) / 100;
     }
     if (typ === "notatki" && !dane.tekst) return pokazKomunikat("Wpisz treść notatki albo nagraj ją mikrofonem.");
@@ -562,7 +573,7 @@ render("serwis");
 </script>
 <script>
 /* Samoczynna aktualizacja: przy otwarciu i powrocie do aplikacji sprawdza, czy na serwerze jest nowsza wersja */
-const WERSJA = "2026-12-03d";
+const WERSJA = "2026-12-03e";
 async function sprawdzWersje() {
   try {
     const r = await fetch(location.pathname + "?v=" + Date.now(), { cache: "reload" });
