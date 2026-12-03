@@ -122,6 +122,12 @@ details.kopia .wnetrze { display: flex; flex-direction: column; gap: 10px; margi
 details.kopia .rzad { display: flex; gap: 8px; flex-wrap: wrap; }
 .btn2 { background: var(--surface); color: var(--accent); border: 1px solid var(--accent); font-weight: 600; padding: 8px 14px; }
 [hidden] { display: none !important; }
+.pytanie-tlo { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+.pytanie { background: var(--surface); color: var(--fg); border-radius: 12px; padding: 20px; max-width: 360px; width: 100%; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+.pytanie p { margin: 0; white-space: pre-line; font-size: 1.05rem; }
+.pytanie .rzad { display: flex; gap: 10px; justify-content: flex-end; }
+.pytanie .tak { background: var(--danger); color: #fff; border: 0; font-weight: 600; padding: 10px 18px; }
+.pytanie .tak.zwykly { background: var(--accent); color: var(--accent-fg); }
 .komunikat { background: var(--warn-bg); color: var(--warn); padding: 10px 14px; border-radius: 8px; }
 @media (prefers-reduced-motion: no-preference) { li.poz { transition: opacity .2s; } }
 </style>
@@ -247,6 +253,26 @@ const poTerminie = (s, zGodz) => {
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const chip = (txt, extra) => el("span", "chip" + (extra ? " " + extra : ""), txt);
 
+/* Własne okienko z pytaniem: zwykłe confirm() bywa zablokowane w ramce claude.ai */
+function pytaj(tekst, napisTak, zwykly) {
+  return new Promise(ok => {
+    const tlo = el("div", "pytanie-tlo");
+    const okno = el("div", "pytanie");
+    okno.setAttribute("role", "dialog"); okno.setAttribute("aria-modal", "true");
+    const rzad = el("div", "rzad");
+    const nie = el("button", "btn-anuluj", "Anuluj"); nie.type = "button";
+    const tak = el("button", "tak" + (zwykly ? " zwykly" : ""), napisTak || "Usuń"); tak.type = "button";
+    const koniec = w => { tlo.remove(); ok(w); };
+    nie.addEventListener("click", () => koniec(false));
+    tak.addEventListener("click", () => koniec(true));
+    tlo.addEventListener("click", e => { if (e.target === tlo) koniec(false); });
+    rzad.append(nie, tak);
+    okno.append(el("p", null, tekst), rzad);
+    tlo.append(okno);
+    document.body.append(tlo);
+    tak.focus();
+  });
+}
 let zegarKomunikatu = null;
 function pokazKomunikat(t) {
   const k = document.getElementById("komunikat"); k.textContent = t; k.hidden = !t;
@@ -335,11 +361,11 @@ function render(typ) {
     const del = el("button", "usun", doUsuniecia === p.id ? "Na pewno usunąć?" : "Usuń");
     del.type = "button";
     if (doUsuniecia === p.id) del.classList.add("potwierdz");
-    del.addEventListener("click", () => {
+    del.addEventListener("click", async () => {
       if (doUsuniecia === p.id) {
         doUsuniecia = null;
         const nazwa = p.tekst || p.kto || p.klient || "ten wpis";
-        if (confirm("Czy na pewno usunąć „" + nazwa + "”?\nTego nie da się cofnąć.")) usun(typ, p.id);
+        if (await pytaj("Czy na pewno usunąć „" + nazwa + "”?\nTego nie da się cofnąć.", "Usuń")) usun(typ, p.id);
         else render(typ);
       }
       else { doUsuniecia = p.id; render(typ); setTimeout(() => { if (doUsuniecia === p.id) { doUsuniecia = null; render(typ); } }, 4000); }
@@ -578,7 +604,7 @@ render("serwis");
 </script>
 <script>
 /* Samoczynna aktualizacja: przy otwarciu i powrocie do aplikacji sprawdza, czy na serwerze jest nowsza wersja */
-const WERSJA = "2026-12-03h";
+const WERSJA = "2026-12-03i";
 async function sprawdzWersje() {
   try {
     const r = await fetch(location.pathname + "?v=" + Date.now(), { cache: "reload" });
