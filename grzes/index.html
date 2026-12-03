@@ -2,6 +2,11 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
+<script>
+/* Ta ikona otwiera teraz wspólną aplikację (wpisy widoczne na wszystkich telefonach).
+   Stare wpisy z tego telefonu zostają nietknięte; podgląd: dopisz ?lokalna do adresu. */
+if (!/[?&]lokalna\b/.test(location.search)) location.replace("https://claude.ai/artifact/3P7hsB53JFQniC6FAp5So9");
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GRZEŚ INSTAL ECOM</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -604,7 +609,7 @@ render("serwis");
 </script>
 <script>
 /* Samoczynna aktualizacja: przy otwarciu i powrocie do aplikacji sprawdza, czy na serwerze jest nowsza wersja */
-const WERSJA = "2026-12-03i";
+const WERSJA = "2026-12-03j";
 async function sprawdzWersje() {
   try {
     const r = await fetch(location.pathname + "?v=" + Date.now(), { cache: "reload" });
