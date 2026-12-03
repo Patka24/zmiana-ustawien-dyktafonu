@@ -133,7 +133,6 @@ details.kopia .rzad { display: flex; gap: 8px; flex-wrap: wrap; }
     <h1>GRZEŚ INSTAL ECOM</h1>
     <p class="status" id="status">Wpisy zapisują się w tym telefonie. · Wersja 3.12 (kolory, edycja, minus)</p>
   </header>
-  <div class="komunikat" id="info-wspolna" style="display:flex;flex-direction:column;gap:6px;position:relative;padding-right:44px"><button type="button" id="info-zamknij" aria-label="Zamknij informację" style="position:absolute;top:6px;right:6px;background:none;border:0;color:inherit;font-size:1.4rem;line-height:1;padding:6px 10px">×</button><b>Jest nowa, wspólna wersja aplikacji.</b><span>Wpisy widać w niej na wszystkich telefonach naraz. Ta wersja zapisuje tylko w tym telefonie. Przenieś wpisy przez „Kopia zapasowa” na dole i przejdź na nową:</span><a href="https://claude.ai/artifact/3P7hsB53JFQniC6FAp5So9" style="color:inherit;font-weight:600">Otwórz wspólną wersję</a></div>
 
   <nav id="zakladki">
     <a href="#notatki" data-tab="notatki">Notatki <span class="licznik" id="l-notatki">0</span></a>
@@ -248,7 +247,12 @@ const poTerminie = (s, zGodz) => {
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const chip = (txt, extra) => el("span", "chip" + (extra ? " " + extra : ""), txt);
 
-function pokazKomunikat(t) { const k = document.getElementById("komunikat"); k.textContent = t; k.hidden = !t; }
+let zegarKomunikatu = null;
+function pokazKomunikat(t) {
+  const k = document.getElementById("komunikat"); k.textContent = t; k.hidden = !t;
+  clearTimeout(zegarKomunikatu);
+  if (t) zegarKomunikatu = setTimeout(() => { k.hidden = true; }, 6000);
+}
 
 /* ---------- zakładki ---------- */
 function pokazZakladke() {
@@ -573,19 +577,8 @@ render = function (typ) {
 render("serwis");
 </script>
 <script>
-/* Informacja o wspólnej wersji: po zamknięciu nie pokazuje się więcej na tym telefonie */
-(() => {
-  const info = document.getElementById("info-wspolna");
-  try { if (localStorage.getItem("grzes-info-wspolna-zamknieta")) info.hidden = true; } catch (e) {}
-  document.getElementById("info-zamknij").addEventListener("click", () => {
-    info.hidden = true;
-    try { localStorage.setItem("grzes-info-wspolna-zamknieta", "1"); } catch (e) {}
-  });
-})();
-</script>
-<script>
 /* Samoczynna aktualizacja: przy otwarciu i powrocie do aplikacji sprawdza, czy na serwerze jest nowsza wersja */
-const WERSJA = "2026-12-03g";
+const WERSJA = "2026-12-03h";
 async function sprawdzWersje() {
   try {
     const r = await fetch(location.pathname + "?v=" + Date.now(), { cache: "reload" });
