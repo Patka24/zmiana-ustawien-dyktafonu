@@ -322,7 +322,12 @@ function render(typ) {
     del.type = "button";
     if (doUsuniecia === p.id) del.classList.add("potwierdz");
     del.addEventListener("click", () => {
-      if (doUsuniecia === p.id) { doUsuniecia = null; usun(typ, p.id); }
+      if (doUsuniecia === p.id) {
+        doUsuniecia = null;
+        const nazwa = p.tekst || p.kto || p.klient || "ten wpis";
+        if (confirm("Czy na pewno usunąć „" + nazwa + "”?\nTego nie da się cofnąć.")) usun(typ, p.id);
+        else render(typ);
+      }
       else { doUsuniecia = p.id; render(typ); setTimeout(() => { if (doUsuniecia === p.id) { doUsuniecia = null; render(typ); } }, 4000); }
     });
     prawa.append(del);
